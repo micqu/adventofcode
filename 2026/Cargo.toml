@@ -1,0 +1,10 @@
+[package]
+name = "aoc2026"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+itertools = "0.12.0"
+num = "0.4.1"
+forward_ref = "1.0.0"
+fxhash = "0.2.1"
