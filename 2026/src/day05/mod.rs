@@ -1,5 +1,5 @@
-use fxhash::{FxHashMap, FxHashSet};
 use itertools::Itertools;
+use std::collections::VecDeque;
 
 use crate::utils::{
     Parsable,
@@ -10,53 +10,60 @@ pub const TITLE: &str = "Rhythmic Factory";
 const INPUT: &'static str = include_str!("input.txt");
 
 pub fn part1() -> Option<Solution> {
-    let insts = parse();
-    let mut numbers = FxHashSet::<usize>::default();
+    let instructions = parse();
+    let mut numbers = [false; 1000];
+    let mut q = VecDeque::new();
+    q.push_back((0, 0));
 
-    for i in &insts {
-        for j in &insts {
-            for k in &insts {
-                let s = [i, j, k]
-                    .iter()
-                    .fold(0, |acc, inst| apply_instruction(acc, inst));
+    while let Some((i, u)) = q.pop_front() {
+        if i == 3 {
+            continue;
+        }
 
-                if s > 0 {
-                    numbers.insert(s);
-                }
+        for inst in &instructions {
+            let n = apply_instruction(u, inst);
+            if !numbers[n] {
+                numbers[n] = true;
+                q.push_back((i + 1, n));
             }
         }
     }
 
-    numbers.iter().sum::<usize>().solution()
+    numbers
+        .iter()
+        .enumerate()
+        .filter(|x| *x.1)
+        .map(|x| x.0)
+        .sum::<usize>()
+        .solution()
 }
 
 pub fn part2() -> Option<Solution> {
     let instructions = parse();
-    let mut seen = FxHashMap::<(usize, Instruction), usize>::default();
+    let mut numbers = [false; 10000];
+    let mut q = vec![0];
 
-    solve(0, &mut seen, &instructions);
-
-    seen.values().unique().sum::<usize>().solution()
-}
-
-fn solve(s: usize, seen: &mut FxHashMap<(usize, Instruction), usize>, insts: &Vec<Instruction>) {
-    for i in insts {
-        let n = apply_instruction(s, i);
-
-        if n < 10000 {
-            if seen.contains_key(&(s, *i)) {
-                return;
+    while let Some(u) = q.pop() {
+        for inst in &instructions {
+            let n = apply_instruction(u, inst);
+            if n < 10000 && !numbers[n] {
+                numbers[n] = true;
+                q.push(n);
             }
-
-            seen.insert((s, *i), n);
-            solve(n, seen, insts);
         }
     }
+
+    numbers
+        .iter()
+        .enumerate()
+        .filter(|x| *x.1)
+        .map(|x| x.0)
+        .sum::<usize>()
+        .solution()
 }
 
 fn apply_instruction(s: usize, inst: &Instruction) -> usize {
     match inst {
-        Instruction::Nop => s,
         Instruction::Append(n) => s * 10 + n,
         Instruction::Mul(n) => s * n,
         Instruction::Div(n) => s / n,
@@ -91,7 +98,7 @@ fn to_oct(mut s: usize) -> usize {
 }
 
 fn parse() -> Vec<Instruction> {
-    let mut insts = vec![Instruction::Nop];
+    let mut insts = Vec::new();
     let mut bytes = INPUT.bytes();
 
     while let Some(byte) = bytes.next() {
@@ -119,7 +126,6 @@ fn parse() -> Vec<Instruction> {
 
 #[derive(Debug, Copy, Clone, Eq, Hash, PartialEq)]
 enum Instruction {
-    Nop,
     Append(usize),
     Mul(usize),
     Div(usize),
