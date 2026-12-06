@@ -1,3 +1,4 @@
+use itertools::iproduct;
 use num::integer::Roots;
 
 use crate::utils::{
@@ -35,38 +36,16 @@ pub fn part2() -> Option<Solution> {
     ];
 
     let [a, b, c, d] = [1, 2, 3, 2026].map(|x| m.find(x).unwrap());
+    let [u, v, w] = [b, c, d].map(|x| x - a);
 
-    for swap in [false, true] {
-        let mut d1 = b - a;
-        let mut d2 = c - a;
+    let p = w.determinant(&v);
+    let q = u.determinant(&w);
+    let k = u.determinant(&v);
 
-        if swap {
-            d1.swap();
-            d2.swap();
-        }
+    let mut r = (fixed_lights[1] - fixed_lights[0]) * p + (fixed_lights[2] - fixed_lights[0]) * q;
+    r = fixed_lights[0] + r / k;
 
-        for sign in [
-            Point2d::new(1, 1),
-            Point2d::new(1, -1),
-            Point2d::new(-1, 1),
-            Point2d::new(-1, -1),
-        ] {
-            if fixed_lights[0] + d1 * sign == fixed_lights[1]
-                && fixed_lights[0] + d2 * sign == fixed_lights[2]
-            {
-                let mut d0 = d - a;
-
-                if swap {
-                    d0.swap();
-                }
-
-                let r = fixed_lights[0] + d0 * sign;
-                return format!("{0},{1}", r.x, r.y).solution();
-            }
-        }
-    }
-
-    None
+    return format!("{0},{1}", r.x, r.y).solution();
 
     // let g = parse();
 
@@ -107,33 +86,34 @@ pub fn part2() -> Option<Solution> {
     //     Point2d::new(56, 35),
     // ];
 
-    // for swap in [false, true] {
-    //     let mut d1 = relative_pos[2] - relative_pos[1];
-    //     let mut d2 = relative_pos[3] - relative_pos[1];
+    // for (swap, sign) in iproduct!(
+    //     [false, true],
+    //     [
+    //         Point2d::new(1, 1),
+    //         Point2d::new(1, -1),
+    //         Point2d::new(-1, 1),
+    //         Point2d::new(-1, -1),
+    //     ]
+    // ) {
+    //     let mut d1 = b - a;
+    //     let mut d2 = c - a;
 
     //     if swap {
     //         d1.swap();
     //         d2.swap();
     //     }
 
-    //     for sign in [
-    //         Point2d::new(1, 1),
-    //         Point2d::new(1, -1),
-    //         Point2d::new(-1, 1),
-    //         Point2d::new(-1, -1),
-    //     ] {
-    //         if fixed_lights[0] + d1 * sign == fixed_lights[1]
-    //             && fixed_lights[0] + d2 * sign == fixed_lights[2]
-    //         {
-    //             let mut d0 = relative_pos[0] - relative_pos[1];
+    //     if d1 * sign == fixed_lights[1] - fixed_lights[0]
+    //         && d2 * sign == fixed_lights[2] - fixed_lights[0]
+    //     {
+    //         let mut d0 = d - a;
 
-    //             if swap {
-    //                 d0.swap();
-    //             }
-
-    //             let r = fixed_lights[0] + d0 * sign;
-    //             return format!("{0},{1}", r.x, r.y).solution();
+    //         if swap {
+    //             d0.swap();
     //         }
+
+    //         let r = fixed_lights[0] + d0 * sign;
+    //         return format!("{0},{1}", r.x, r.y).solution();
     //     }
     // }
 
@@ -174,6 +154,7 @@ fn get_shared_node(a: &Light, b: &Light, seen: Option<&&Light>) -> Option<usize>
             }
         }
     }
+
     None
 }
 
@@ -183,7 +164,6 @@ fn parse2() -> Grid<usize> {
 
     for line in INPUT.lines() {
         let mut bytes = line.bytes();
-
         let from: usize = bytes.next_number().unwrap();
 
         for to in bytes.next_numbers() {
@@ -195,12 +175,12 @@ fn parse2() -> Grid<usize> {
     }
 
     let len = edges.iter().filter(|x| **x > 0).count().sqrt();
-    let mut m = Grid::new_with(0usize, len, len);
-    let mut c = edges.iter().position(|x| *x == 2).unwrap();
+    let mut m = Grid::new_with(0, len, len);
     let mut seen = vec![false; 2027];
+    let mut c = edges.iter().position(|x| *x == 2).unwrap();
 
     m[(0, 0)] = c;
-    seen[0] = true;
+    seen[c] = true;
 
     for i in 1..len {
         c = *g[c].iter().find(|x| edges[**x] <= 3 && !seen[**x]).unwrap();
