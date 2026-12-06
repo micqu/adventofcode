@@ -270,6 +270,20 @@ impl<T> std::ops::IndexMut<(isize, isize)> for Grid<T> {
     }
 }
 
+impl<T> std::ops::Index<(i32, i32)> for Grid<T> {
+    fn index(&self, index: (i32, i32)) -> &T {
+        self.index(index.0 as usize, index.1 as usize)
+    }
+
+    type Output = T;
+}
+
+impl<T> std::ops::IndexMut<(i32, i32)> for Grid<T> {
+    fn index_mut(&mut self, index: (i32, i32)) -> &mut T {
+        self.index_mut(index.0 as usize, index.1 as usize)
+    }
+}
+
 impl<T> std::ops::Index<Point2d> for Grid<T> {
     fn index(&self, index: Point2d) -> &T {
         self.index(index.x as usize, index.y as usize)
