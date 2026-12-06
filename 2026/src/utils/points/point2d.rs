@@ -11,6 +11,13 @@ impl Point2d {
         Self { x, y }
     }
 
+    pub fn swap(&mut self) -> &Self {
+        let t = self.x;
+        self.x = self.y;
+        self.y = t;
+        self
+    }
+
     pub fn move_up(&mut self) -> &Self {
         self.y -= 1;
         self

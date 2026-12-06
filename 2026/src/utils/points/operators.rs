@@ -1,11 +1,22 @@
 use std::{
     iter::Sum,
-    ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Sub, SubAssign},
+    ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign},
 };
 
 use forward_ref::{forward_ref_binop, forward_ref_op_assign};
 
 use super::point2d::Point2d;
+
+impl Neg for Point2d {
+    type Output = Self;
+
+    fn neg(self) -> Self::Output {
+        Point2d {
+            x: -self.x,
+            y: -self.y,
+        }
+    }
+}
 
 impl Add for Point2d {
     type Output = Self;
