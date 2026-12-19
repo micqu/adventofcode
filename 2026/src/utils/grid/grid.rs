@@ -1,10 +1,13 @@
 use core::fmt;
 
-use crate::utils::points::point2d::Point2d;
+use crate::utils::{
+    grid::iterators::{ADJ_FOUR, ADJ_FOUR_POINT2D},
+    points::point2d::Point2d,
+};
 
 use super::iterators::{
     Diagonals, DiagonalsPoint2d, EightConnected, FourConnected, FourConnectedPoint2d,
-    FourConnectedUnbound, Positions, PositionsPoint2d,
+    FourConnectedUnbound, FourConnectedUnboundPoint2d, Positions, PositionsPoint2d,
 };
 
 #[derive(Debug, Clone)]
@@ -39,6 +42,24 @@ impl<T: Clone> Grid<T> {
 }
 
 impl<T> Grid<T> {
+    pub fn empty() -> Self {
+        Grid {
+            data: Vec::new(),
+            width: 0,
+            height: 0,
+        }
+    }
+
+    pub fn set_height_from_width(&mut self, width: usize) {
+        self.height = self.data.len() / width;
+        self.width = width;
+    }
+
+    pub fn set_width_from_height(&mut self, height: usize) {
+        self.width = self.data.len() / height;
+        self.height = height;
+    }
+
     pub fn same_size_with<U: Clone>(&self, value: U) -> Grid<U> {
         Grid {
             height: self.height,
@@ -133,59 +154,20 @@ impl<T> Grid<T> {
         Some((x - 1, y))
     }
 
-    pub fn contains(&self, x: isize, y: isize) -> bool {
-        !(x < 0 || x >= self.width as isize || y < 0 || y >= self.height as isize)
+    pub fn move_dir(&self, p: &Point2d, dir: usize, distance: isize) -> Option<Point2d> {
+        let n = p + ADJ_FOUR_POINT2D[dir] * distance;
+        self.contains(&n).then_some(n)
     }
 
-    pub fn contains_point(&self, p: &(isize, isize)) -> bool {
-        !(p.0 < 0 || p.0 >= self.width as isize || p.1 < 0 || p.1 >= self.height as isize)
-    }
-
-    pub fn contains_point2d(&self, p: &Point2d) -> bool {
+    pub fn contains(&self, p: &Point2d) -> bool {
         !(p.x < 0 || p.x >= self.width as isize || p.y < 0 || p.y >= self.height as isize)
     }
 
-    pub fn eight_connected(&self, x: usize, y: usize) -> EightConnected {
-        EightConnected {
-            x,
-            y,
-            height: self.height,
-            width: self.width,
-            current: 0,
-        }
+    pub fn get(&self, p: &Point2d) -> Option<&T> {
+        self.contains(p).then_some(&self[p])
     }
 
-    pub fn eight_connected_point(&self, point: (usize, usize)) -> EightConnected {
-        EightConnected {
-            x: point.0,
-            y: point.1,
-            height: self.height,
-            width: self.width,
-            current: 0,
-        }
-    }
-
-    pub fn four_connected(&self, x: usize, y: usize) -> FourConnected {
-        FourConnected {
-            x,
-            y,
-            height: self.height,
-            width: self.width,
-            current: 0,
-        }
-    }
-
-    pub fn four_connected_point(&self, point: (usize, usize)) -> FourConnected {
-        FourConnected {
-            x: point.0,
-            y: point.1,
-            height: self.height,
-            width: self.width,
-            current: 0,
-        }
-    }
-
-    pub fn four_connected_point2d(&self, point: &Point2d) -> FourConnectedPoint2d {
+    pub fn four_connected(&self, point: &Point2d) -> FourConnectedPoint2d {
         FourConnectedPoint2d {
             x: point.x as usize,
             y: point.y as usize,
@@ -195,27 +177,17 @@ impl<T> Grid<T> {
         }
     }
 
-    pub fn four_connected_unbound(&self, x: isize, y: isize) -> FourConnectedUnbound {
-        FourConnectedUnbound {
-            x: x,
-            y: y,
+    pub fn four_connected_unbound(&self, point: &Point2d) -> FourConnectedUnboundPoint2d {
+        FourConnectedUnboundPoint2d {
+            x: point.x,
+            y: point.y,
             height: self.height,
             width: self.width,
             current: 0,
         }
     }
 
-    pub fn diagonals(&self, x: usize, y: usize) -> Diagonals {
-        Diagonals {
-            x,
-            y,
-            height: self.height,
-            width: self.width,
-            current: 0,
-        }
-    }
-
-    pub fn diagonals_point2d(&self, point: &Point2d) -> DiagonalsPoint2d {
+    pub fn diagonals(&self, point: &Point2d) -> DiagonalsPoint2d {
         DiagonalsPoint2d {
             x: point.x,
             y: point.y,

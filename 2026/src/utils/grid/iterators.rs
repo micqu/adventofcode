@@ -1,16 +1,22 @@
 use crate::utils::points::point2d::Point2d;
 
-pub const ADJ_FOUR: [(isize, isize); 4] = [(1, 0), (0, -1), (-1, 0), (0, 1)];
-pub const ADJ_DIAGONAL: [(isize, isize); 4] = [(1, -1), (-1, -1), (-1, 1), (1, 1)];
+pub const ADJ_FOUR: [(isize, isize); 4] = [(1, 0), (0, 1), (-1, 0), (0, -1)];
+pub const ADJ_FOUR_POINT2D: [Point2d; 4] = [
+    Point2d { x: 1, y: 0 },
+    Point2d { x: 0, y: 1 },
+    Point2d { x: -1, y: 0 },
+    Point2d { x: 0, y: -1 },
+];
+pub const ADJ_DIAGONAL: [(isize, isize); 4] = [(1, 1), (-1, 1), (-1, -1), (1, -1)];
 pub const ADJ_EIGHT: [(isize, isize); 8] = [
     (1, 0),
-    (1, -1),
-    (0, -1),
-    (-1, -1),
-    (-1, 0),
-    (-1, 1),
-    (0, 1),
     (1, 1),
+    (0, 1),
+    (-1, 1),
+    (-1, 0),
+    (-1, -1),
+    (0, -1),
+    (1, -1),
 ];
 
 pub struct EightConnected {
@@ -129,6 +135,33 @@ impl Iterator for FourConnectedUnbound {
             self.current += 1;
 
             return Some((nx, ny, self.current - 1));
+        }
+    }
+}
+
+pub struct FourConnectedUnboundPoint2d {
+    pub x: isize,
+    pub y: isize,
+    pub height: usize,
+    pub width: usize,
+    pub current: usize,
+}
+
+impl Iterator for FourConnectedUnboundPoint2d {
+    type Item = (Point2d, usize);
+
+    fn next(&mut self) -> Option<Self::Item> {
+        loop {
+            if self.current > 3 {
+                return None;
+            }
+
+            let nx = self.x + ADJ_FOUR[self.current].0;
+            let ny = self.y + ADJ_FOUR[self.current].1;
+
+            self.current += 1;
+
+            return Some((Point2d::new(nx, ny), self.current - 1));
         }
     }
 }

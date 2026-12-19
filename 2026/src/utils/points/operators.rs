@@ -1,6 +1,6 @@
 use std::{
     iter::Sum,
-    ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Sub, SubAssign},
+    ops::{Add, AddAssign, Div, DivAssign, Mul, MulAssign, Neg, Rem, Sub, SubAssign},
 };
 
 use forward_ref::{forward_ref_binop, forward_ref_op_assign};
@@ -155,6 +155,17 @@ impl Mul for Point2d {
         Point2d {
             x: self.x * rhs.x,
             y: self.y * rhs.y,
+        }
+    }
+}
+
+impl Rem<isize> for Point2d {
+    type Output = Self;
+
+    fn rem(self, rhs: isize) -> Self::Output {
+        Self {
+            x: self.x % rhs,
+            y: self.y % rhs,
         }
     }
 }

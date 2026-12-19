@@ -1,5 +1,6 @@
 #![allow(dead_code)]
 #![allow(unused_imports)]
+#![allow(unstable_name_collisions)]
 
 use std::{
     collections::{HashMap, HashSet},
@@ -51,11 +52,14 @@ fn main() {
                 day_runtime += elapsed;
             }
         }
-        
+
         if contains_solution {
-            println!("  . Elapsed: {:.4?} ms", day_runtime.as_nanos() as f64 / 1_000_000.0);
+            println!(
+                "  . Elapsed: {:.4?} ms",
+                day_runtime.as_nanos() as f64 / 1_000_000.0
+            );
         }
-        
+
         total_runtime += day_runtime;
     }
 
@@ -101,7 +105,7 @@ fn sort_days(days: &mut HashMap<Day, HashSet<Part>>) -> Vec<(&Day, Vec<&Part>)> 
         .collect_vec();
 
     days_sorted.sort_unstable();
-    
+
     days_sorted
 }
 

@@ -1,3 +1,5 @@
+use num::integer::Roots;
+
 use crate::utils::{Parsable, grid::iterators::ADJ_FOUR};
 
 #[derive(Debug, Eq, PartialEq, Clone, Copy, PartialOrd, Ord, Hash)]
@@ -91,6 +93,10 @@ impl Point2d {
 
     pub fn l1(&self) -> usize {
         self.x.abs() as usize + self.y.abs() as usize
+    }
+
+    pub fn l2(&self) -> f64 {
+        (self.x.abs() as f64 + self.y.abs() as f64).sqrt()
     }
 
     pub fn signum(&self) -> Self {
