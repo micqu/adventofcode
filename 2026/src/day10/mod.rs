@@ -30,17 +30,20 @@ pub fn part1() -> Option<Solution> {
 pub fn part2() -> Option<Solution> {
     let (regions, robots, goals) = parse();
     let mut instructions = 1;
+    let mut seen = FxHashMap::<usize, usize>::default();
+    let mut i = 0;
 
-    for i in 0..regions.len() {
-        let (region, robots, goals) = (&regions[i], &robots[i], &goals[i]);
-
+    while let (Some(region), Some(robots), Some(goals)) =
+        (regions.get(i), robots.get(i), goals.get(i))
+    {
         let mut costs = region.same_size_with(usize::MAX);
         for g in goals {
             calc_costs(*g, 0, &region, &mut costs);
         }
 
-        let mut seen = FxHashMap::<usize, usize>::default();
+        seen.clear();
         instructions *= solve2(robots.clone(), &costs, hash(goals), region, &mut seen).unwrap();
+        i += 1;
     }
 
     instructions.solution()
@@ -88,6 +91,8 @@ fn solve2(
 ) -> Option<usize> {
     let heuristic =
         |state: &Vec<Point2d>| -> usize { state.iter().map(|x| costs[x]).max().unwrap() };
+
+    seen.insert(hash(&robots), 0);
 
     let mut q = BinaryHeap::<State>::new();
     q.push(State {
