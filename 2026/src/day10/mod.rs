@@ -4,7 +4,7 @@ use fxhash::{FxHashMap, hash};
 use itertools::Itertools;
 
 use crate::utils::{
-    grid::{grid::Grid, iterators::ADJ_FOUR},
+    grid::{grid::Grid, iterators::ADJ_FOUR_POINT2D},
     points::point2d::Point2d,
     solution::{IntoSolution, Solution},
 };
@@ -67,7 +67,7 @@ fn solve(c: Point2d, instructions: usize, m: &Grid<char>, seen: &mut Grid<bool>)
 
 fn calc_costs(c: Point2d, cost: usize, m: &Grid<char>, costs: &mut Grid<usize>) {
     if cost < costs[c] {
-        costs[c] = cost
+        costs[c] = cost;
     } else {
         return;
     }
@@ -87,50 +87,49 @@ fn solve2(
     seen: &mut FxHashMap<usize, usize>,
 ) -> Option<usize> {
     let heuristic =
-        |state: &Vec<Point2d>| -> usize { state.iter().map(|x| costs[x]).max().unwrap_or(0) };
+        |state: &Vec<Point2d>| -> usize { state.iter().map(|x| costs[x]).max().unwrap() };
 
     let mut q = BinaryHeap::<State>::new();
     q.push(State {
         instructions: 0,
-        cost: heuristic(&robots),
+        cost: 0,
         robots: robots,
     });
 
     while let Some(u) = q.pop() {
-        if u.instructions > *seen.get(&hash(&u.robots)).unwrap_or(&usize::MAX) {
+        let key = hash(&u.robots);
+
+        if u.instructions > *seen.get(&key).unwrap_or(&usize::MAX) {
             continue;
         }
 
-        if hash(&u.robots) == goal {
+        if key == goal {
             return Some(u.instructions);
         }
 
-        for d in ADJ_FOUR.map(|d| Point2d::new(d.0, d.1)) {
+        for d in ADJ_FOUR_POINT2D {
             let mut moved = false;
-            let mut next = Vec::new();
+            let mut next = u.robots.clone();
 
-            for i in 0..u.robots.len() {
-                if m[u.robots[i] + d] != '#' {
-                    next.push(u.robots[i] + d);
+            for r in &mut next {
+                if m[*r + d] != '#' {
+                    *r += d;
                     moved = true;
-                } else {
-                    next.push(u.robots[i]);
                 }
             }
 
-            if !moved {
-                continue;
-            }
+            if moved {
+                let g = u.instructions + 1;
+                let key = hash(&next);
 
-            let g = u.instructions + 1;
-            let c = seen.entry(hash(&next)).or_insert(usize::MAX);
-            if g < *c {
-                *c = g;
-                q.push(State {
-                    instructions: g,
-                    cost: g + heuristic(&next),
-                    robots: next,
-                });
+                if seen.get(&key).is_none_or(|c| g < *c) {
+                    seen.insert(key, g);
+                    q.push(State {
+                        instructions: g,
+                        cost: g + heuristic(&next),
+                        robots: next,
+                    });
+                }
             }
         }
     }
