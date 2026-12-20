@@ -1,7 +1,12 @@
+use std::io::{Read, Write, stdin, stdout};
+
+pub mod grid;
 pub mod io;
 pub mod macros;
+pub mod math;
+pub mod points;
 pub mod solution;
-pub mod vec2d;
+pub mod vec2;
 pub mod vec3;
 
 pub fn length(n: u64) -> u32 {
@@ -26,10 +31,10 @@ macro_rules! parse_positive_number {
                     return value;
                 }
             }
-        
+
             value
         }
-    }
+    };
 }
 
 parse_positive_number!(parse_u32, u32);
@@ -60,7 +65,7 @@ parse_positive_number!(parse_u128, u128);
 //                     return value;
 //                 }
 //             }
-        
+
 //             if negative {
 //                 if let Some(current) = value {
 //                     return Some(-current);
@@ -113,10 +118,29 @@ macro_rules! parsable_number {
     };
 }
 
+parsable_number!(u16);
 parsable_number!(u32);
 parsable_number!(u64);
 parsable_number!(u128);
 parsable_number!(usize);
+
+pub trait ParsableNonWhitespaceByte<T>: Iterator {
+    fn next_non_whitespace_byte(&mut self) -> Option<T>;
+}
+
+impl<T: Iterator<Item = u8>> ParsableNonWhitespaceByte<u8> for T {
+    fn next_non_whitespace_byte(&mut self) -> Option<u8> {
+        for byte in self {
+            if byte.is_ascii_whitespace() {
+                continue;
+            }
+
+            return Some(byte);
+        }
+
+        None
+    }
+}
 
 macro_rules! parsable_negative_number {
     ($type:ident) => {
@@ -155,6 +179,7 @@ macro_rules! parsable_negative_number {
     };
 }
 
+parsable_negative_number!(i16);
 parsable_negative_number!(i32);
 parsable_negative_number!(i64);
 parsable_negative_number!(i128);
@@ -201,29 +226,65 @@ parsable_float_number!(f32);
 parsable_float_number!(f64);
 
 pub trait ToNumbers<T> {
-    fn to_numbers(&self) -> Vec<T>;
+    fn numbers(&self) -> Vec<T>;
 }
 
-impl ToNumbers<isize> for &str
-{
-    fn to_numbers(&self) -> Vec<isize> {
-        let mut v = self.bytes();
-        let mut ns = Vec::new();
-        while let Some(n) = Parsable::<isize>::next_number(&mut v) {
-            ns.push(n);
+macro_rules! to_numbers {
+    ($type:ident) => {
+        impl ToNumbers<$type> for &str {
+            fn numbers(&self) -> Vec<$type> {
+                let mut bytes = self.bytes();
+                std::iter::from_fn(|| bytes.next_number()).collect()
+            }
         }
-        ns
+    };
+}
+
+to_numbers!(i16);
+to_numbers!(isize);
+to_numbers!(usize);
+
+pub trait NextNumbers<T>: Iterator {
+    fn next_numbers(&mut self) -> Vec<T>;
+}
+
+macro_rules! next_numbers {
+    ($type:ident) => {
+        impl<T: Iterator<Item = u8>> NextNumbers<$type> for T {
+            fn next_numbers(&mut self) -> Vec<$type> {
+                std::iter::from_fn(|| self.next_number()).collect()
+            }
+        }
+    };
+}
+
+next_numbers!(i16);
+next_numbers!(isize);
+next_numbers!(usize);
+
+pub trait Transposable<T> {
+    fn transpose(self) -> Vec<Vec<T>>;
+}
+
+impl<T> Transposable<T> for Vec<Vec<T>> {
+    fn transpose(self) -> Vec<Vec<T>> {
+        assert!(!self.is_empty());
+        let len = self[0].len();
+        let mut iters: Vec<_> = self.into_iter().map(|n| n.into_iter()).collect();
+        (0..len)
+            .map(|_| {
+                iters
+                    .iter_mut()
+                    .map(|n| n.next().unwrap())
+                    .collect::<Vec<T>>()
+            })
+            .collect()
     }
 }
 
-impl ToNumbers<usize> for &str
-{
-    fn to_numbers(&self) -> Vec<usize> {
-        let mut v = self.bytes();
-        let mut ns = Vec::new();
-        while let Some(n) = Parsable::<usize>::next_number(&mut v) {
-            ns.push(n);
-        }
-        ns
-    }
+pub fn pause() {
+    let mut stdout = stdout();
+    stdout.write(b"Press Enter to continue...").unwrap();
+    stdout.flush().unwrap();
+    stdin().read(&mut [0]).unwrap();
 }
