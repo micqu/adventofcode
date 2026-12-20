@@ -21,7 +21,7 @@ pub fn part1() -> Option<Solution> {
 
         instructions *= robots
             .iter()
-            .fold(0, |acc, r| acc + solve(*r, 0, &region, &mut seen).unwrap());
+            .fold(0, |acc, r| acc + dfs(*r, 0, &region, &mut seen).unwrap());
     }
 
     instructions.solution()
@@ -37,19 +37,21 @@ pub fn part2() -> Option<Solution> {
         (regions.get(i), robots.get(i), goals.get(i))
     {
         let mut costs = region.same_size_with(usize::MAX);
-        for g in goals {
-            calc_costs(*g, 0, &region, &mut costs);
+        for goal in goals {
+            calc_costs(*goal, 0, &region, &mut costs);
         }
 
         seen.clear();
-        instructions *= solve2(robots.clone(), &costs, hash(goals), region, &mut seen).unwrap();
+        let robots = robots.iter().map(|p| p.as_index(costs.width)).collect_vec();
+        let goals = goals.iter().map(|p| p.as_index(costs.width)).collect_vec();
+        instructions *= astar(robots, &costs, hash(&goals), &mut seen).unwrap();
         i += 1;
     }
 
     instructions.solution()
 }
 
-fn solve(c: Point2d, instructions: usize, m: &Grid<char>, seen: &mut Grid<bool>) -> Option<usize> {
+fn dfs(c: Point2d, instructions: usize, m: &Grid<char>, seen: &mut Grid<bool>) -> Option<usize> {
     if m[c] == 'S' {
         return Some(instructions);
     }
@@ -59,7 +61,7 @@ fn solve(c: Point2d, instructions: usize, m: &Grid<char>, seen: &mut Grid<bool>)
 
     for (n, _) in m.four_connected(&c) {
         if m[n] != '#' && !seen[n] {
-            if let Some(s) = solve(n, instructions + 1, m, seen) {
+            if let Some(s) = dfs(n, instructions + 1, m, seen) {
                 min = (min.or(Some(s))).min(Some(s));
             }
         }
@@ -82,17 +84,29 @@ fn calc_costs(c: Point2d, cost: usize, m: &Grid<char>, costs: &mut Grid<usize>) 
     }
 }
 
-fn solve2(
-    robots: Vec<Point2d>,
+fn astar(
+    robots: Vec<usize>,
     costs: &Grid<usize>,
     goal: usize,
-    m: &Grid<char>,
     seen: &mut FxHashMap<usize, usize>,
 ) -> Option<usize> {
     let heuristic =
-        |state: &Vec<Point2d>| -> usize { state.iter().map(|x| costs[x]).max().unwrap() };
+        |state: &Vec<usize>| -> usize { state.iter().map(|p| costs.data[*p]).max().unwrap() };
 
     seen.insert(hash(&robots), 0);
+
+    let mut moves = costs.same_size_with([0; 4]);
+    for p in costs.positions_point2d() {
+        if costs[p] != usize::MAX {
+            for (n, d) in costs.four_connected(&p) {
+                moves[p][d] = if costs[n] != usize::MAX {
+                    n.as_index(moves.width)
+                } else {
+                    p.as_index(moves.width)
+                };
+            }
+        }
+    }
 
     let mut q = BinaryHeap::<State>::new();
     q.push(State {
@@ -112,29 +126,18 @@ fn solve2(
             return Some(u.instructions);
         }
 
-        for d in ADJ_FOUR_POINT2D {
-            let mut moved = false;
-            let mut next = u.robots.clone();
+        for d in 0..4 {
+            let next = u.robots.iter().map(|p| moves.data[*p][d]).collect_vec();
+            let g = u.instructions + 1;
+            let key = hash(&next);
 
-            for r in &mut next {
-                if m[*r + d] != '#' {
-                    *r += d;
-                    moved = true;
-                }
-            }
-
-            if moved {
-                let g = u.instructions + 1;
-                let key = hash(&next);
-
-                if seen.get(&key).is_none_or(|c| g < *c) {
-                    seen.insert(key, g);
-                    q.push(State {
-                        instructions: g,
-                        cost: g + heuristic(&next),
-                        robots: next,
-                    });
-                }
+            if seen.get(&key).is_none_or(|c| g < *c) {
+                seen.insert(key, g);
+                q.push(State {
+                    instructions: g,
+                    cost: g + heuristic(&next),
+                    robots: next,
+                });
             }
         }
     }
@@ -146,7 +149,7 @@ fn solve2(
 struct State {
     cost: usize,
     instructions: usize,
-    robots: Vec<Point2d>,
+    robots: Vec<usize>,
 }
 
 impl Ord for State {

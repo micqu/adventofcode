@@ -106,6 +106,10 @@ impl Point2d {
         }
     }
 
+    pub fn as_index(&self, width: usize) -> usize {
+        self.y as usize * width + self.x as usize
+    }
+
     pub fn parse<T>(iter: &mut T) -> Self
     where
         T: IntoIterator<Item = u8> + Parsable<isize>,
