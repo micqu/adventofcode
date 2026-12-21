@@ -29,12 +29,13 @@ pub fn part2() -> Option<Solution> {
 
     let mut pivots: Vec<Option<(usize, usize)>> = vec![None; 1002];
     let mut terms = Vec::new();
+    let mut row = Vec::new();
 
     for i in instructions {
-        let mut row = match i {
-            Instruction::At(a, p) => vec![(a, 1), (b1, p.x), (b2, p.y)],
-            Instruction::From(a, p, b) => vec![(a, 1), (b, -1), (b1, p.x), (b2, p.y)],
-            Instruction::Between(a, b, c) => vec![(a, 2), (b, -1), (c, -1)],
+        match i {
+            Instruction::At(a, p) => row.extend([(a, 1), (b1, p.x), (b2, p.y)]),
+            Instruction::From(a, p, b) => row.extend([(a, 1), (b, -1), (b1, p.x), (b2, p.y)]),
+            Instruction::Between(a, b, c) => row.extend([(a, 2), (b, -1), (c, -1)]),
         };
 
         row.sort_unstable();
@@ -60,33 +61,22 @@ pub fn part2() -> Option<Solution> {
 
 fn eliminate(row: &Vec<(usize, isize)>, pivots: &[(usize, isize)]) -> Vec<(usize, isize)> {
     let mut rr = Vec::new();
-    let (mut i, mut j) = (1, 1);
     let gcd = row[0].1.gcd(&pivots[0].1);
     let (a, b) = (pivots[0].1 / gcd, row[0].1 / gcd);
 
-    while let (Some(&(r_idx, r_coeff)), Some(&(p_idx, p_coeff))) = (row.get(i), pivots.get(j)) {
-        match r_idx.cmp(&p_idx) {
-            std::cmp::Ordering::Less => {
-                rr.push((r_idx, a * r_coeff));
-                i += 1;
-            }
-            std::cmp::Ordering::Greater => {
-                rr.push((p_idx, -b * p_coeff));
-                j += 1;
-            }
-            std::cmp::Ordering::Equal => {
+    for merged in row.iter().merge_join_by(pivots, |a, b| a.0.cmp(&b.0)) {
+        match merged {
+            itertools::EitherOrBoth::Left((r_idx, r_coeff)) => rr.push((*r_idx, a * r_coeff)),
+            itertools::EitherOrBoth::Right((p_idx, p_coeff)) => rr.push((*p_idx, -b * p_coeff)),
+            itertools::EitherOrBoth::Both((r_idx, r_coeff), (_, p_coeff)) => {
                 let new_coeff = a * r_coeff - b * p_coeff;
                 if new_coeff != 0 {
-                    rr.push((r_idx, new_coeff));
+                    rr.push((*r_idx, new_coeff));
                 }
-                i += 1;
-                j += 1;
             }
         }
     }
 
-    rr.extend(row[i..].iter().map(|x| (x.0, a * x.1)));
-    rr.extend(pivots[j..].iter().map(|x| (x.0, -b * x.1)));
     rr
 }
 
