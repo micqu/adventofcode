@@ -2,12 +2,11 @@ use std::collections::VecDeque;
 
 use crate::{
     Solution,
-    utils::{Parsable, grid::grid::Grid, points::point2d::Point2d, solution::IntoSolution},
+    utils::{grid::grid::Grid, points::point2d::Point2d, solution::IntoSolution},
 };
 
 pub const TITLE: &str = "A Maze of Twisty Little Cubicles";
 
-// wrong 88
 pub fn part1() -> Option<Solution> {
     let maze = generate_maze(1362, 50, 50);
     let start = Point2d::new(1, 1);
