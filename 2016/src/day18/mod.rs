@@ -1,7 +1,3 @@
-use std::mem::swap;
-
-use itertools::Itertools;
-
 use crate::{Solution, utils::solution::IntoSolution};
 
 pub const TITLE: &str = "Like a Rogue";
@@ -17,38 +13,18 @@ pub fn part2() -> Option<Solution> {
 }
 
 fn count_safe_tiles(input: &str, rows: usize) -> usize {
-    let mut input = input.chars().collect_vec();
-    let mut tmp = vec!['.'; input.len()];
+    let mut traps: u128 = 0;
+    let mut mask: u128 = 0;
 
-    let mut count = input.iter().filter(|c| **c == '.').count();
+    for ch in input.chars() {
+        traps = traps << 1 | (ch == '^') as u128;
+        mask = mask << 1 | 1;
+    }
 
-    for _ in 1..rows as isize {
-        for x in 0..input.len() as isize {
-            let prev = [-1, 0, 1].map(|d| {
-                if x + d >= 0 && x + d < input.len() as isize {
-                    return input.get((x + d) as usize);
-                }
-
-                None
-            });
-
-            let is_trap = match prev {
-                [Some('^'), Some('^'), c] if c != Some(&'^') => true,
-                [a, Some('^'), Some('^')] if a != Some(&'^') => true,
-                [Some('^'), b, c] if b != Some(&'^') && c != Some(&'^') => true,
-                [a, b, Some('^')] if a != Some(&'^') && b != Some(&'^') => true,
-                _ => false,
-            };
-
-            if is_trap {
-                tmp[x as usize] = '^';
-            } else {
-                tmp[x as usize] = '.';
-                count += 1;
-            };
-        }
-
-        swap(&mut input, &mut tmp);
+    let mut count = 0;
+    for _ in 0..rows {
+        count += (mask ^ traps).count_ones() as usize;
+        traps = (traps << 1 ^ traps >> 1) & mask;
     }
 
     count
