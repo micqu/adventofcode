@@ -153,7 +153,7 @@ impl<T> Grid<T> {
 
     pub fn move_dir(&self, p: &Point2d, dir: usize, distance: isize) -> Option<Point2d> {
         let n = p + ADJ_FOUR_POINT2D[dir] * distance;
-        self.contains(&n).then_some(n)
+        self.contains(&n).then(|| n)
     }
 
     pub fn contains(&self, p: &Point2d) -> bool {
@@ -161,7 +161,7 @@ impl<T> Grid<T> {
     }
 
     pub fn get(&self, p: &Point2d) -> Option<&T> {
-        self.contains(p).then_some(&self[p])
+        self.contains(p).then(|| &self[p])
     }
 
     pub fn four_connected(&self, point: &Point2d) -> FourConnectedPoint2d {
