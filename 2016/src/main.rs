@@ -26,7 +26,7 @@ mod day13;
 mod day14;
 mod day15;
 mod day16;
-// mod day17;
+mod day17;
 // mod day18;
 // mod day19;
 // mod day20;
@@ -138,7 +138,7 @@ fn get_solvers(day: usize) -> (&'static [fn() -> Option<Solution>], &'static str
         14 => (&[day14::part1, day14::part2], day14::TITLE),
         15 => (&[day15::part1, day15::part2], day15::TITLE),
         16 => (&[day16::part1, day16::part2], day16::TITLE),
-        // 17 => (&[day17::part1, day17::part2], day17::TITLE),
+        17 => (&[day17::part1, day17::part2], day17::TITLE),
         // 18 => (&[day18::part1, day18::part2], day18::TITLE),
         // 19 => (&[day19::part1, day19::part2], day19::TITLE),
         // 20 => (&[day20::part1, day20::part2], day20::TITLE),
