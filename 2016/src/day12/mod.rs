@@ -1,6 +1,8 @@
+use itertools::Itertools;
+
 use crate::{
     Solution,
-    utils::{Parsable, solution::IntoSolution},
+    utils::{ToNumber, solution::IntoSolution},
 };
 
 pub const TITLE: &str = "Leonardo's Monorail";
@@ -19,7 +21,7 @@ pub fn part2() -> Option<Solution> {
 }
 
 fn run_assembunny(registers: &mut [isize; 4]) {
-    let instructions = parse();
+    let instructions = parse().unwrap();
     let mut i: isize = 0;
 
     while let Some(instruction) = instructions.get(i as usize) {
@@ -30,14 +32,12 @@ fn run_assembunny(registers: &mut [isize; 4]) {
             Instruction::Dec(a) => registers[*a] -= 1,
             Instruction::JnzVal(a, b) => {
                 if *a != 0 {
-                    i += b;
-                    i -= 1;
+                    i = i + b - 1;
                 }
             }
             Instruction::Jnz(a, b) => {
                 if registers[*a] != 0 {
-                    i += b;
-                    i -= 1;
+                    i = i + b - 1;
                 }
             }
         }
@@ -46,40 +46,40 @@ fn run_assembunny(registers: &mut [isize; 4]) {
     }
 }
 
-fn parse() -> Vec<Instruction> {
+fn parse() -> Option<Vec<Instruction>> {
     let mut instructions = Vec::new();
     let mut lines = INPUT.lines();
 
+    let ch = |s: &str| -> usize { (s.bytes().next().unwrap() - b'a') as usize };
+
     while let Some(line) = lines.next() {
-        let mut split = line.split_whitespace();
+        let Some((first, second)) = line.splitn(2, ' ').collect_tuple() else {
+            unreachable!();
+        };
 
-        let instruction = match split.next() {
-            Some("cpy") => {
-                let next = split.next().unwrap();
-                let var = (split.next().unwrap().bytes().next().unwrap() - b'a') as usize;
+        let instruction = match first {
+            "cpy" => {
+                let Some((a, b)) = second.split_whitespace().collect_tuple() else {
+                    unreachable!();
+                };
 
-                if next.chars().next().unwrap().is_ascii_digit() {
-                    Instruction::CpyVal(next.bytes().next_number().unwrap(), var)
+                if let Some(n) = a.number() {
+                    Instruction::CpyVal(n, ch(b))
                 } else {
-                    Instruction::Cpy((next.bytes().next().unwrap() - b'a') as usize, var)
+                    Instruction::Cpy(ch(a), ch(b))
                 }
             }
-            Some("inc") => {
-                let var = (split.next().unwrap().bytes().next().unwrap() - b'a') as usize;
-                Instruction::Inc(var)
-            }
-            Some("dec") => {
-                let var = (split.next().unwrap().bytes().next().unwrap() - b'a') as usize;
-                Instruction::Dec(var)
-            }
-            Some("jnz") => {
-                let next = split.next().unwrap();
-                let jmp = split.next().unwrap().bytes().next_number().unwrap();
+            "inc" => Instruction::Inc(ch(second)),
+            "dec" => Instruction::Dec(ch(second)),
+            "jnz" => {
+                let Some((a, b)) = second.split_whitespace().collect_tuple() else {
+                    unreachable!();
+                };
 
-                if next.chars().next().unwrap().is_ascii_digit() {
-                    Instruction::JnzVal(next.bytes().next_number().unwrap(), jmp)
+                if let Some(n) = a.number() {
+                    Instruction::JnzVal(n, b.number()?)
                 } else {
-                    Instruction::Jnz((next.bytes().next().unwrap() - b'a') as usize, jmp)
+                    Instruction::Jnz(ch(a), b.number()?)
                 }
             }
             _ => unreachable!(),
@@ -88,7 +88,7 @@ fn parse() -> Vec<Instruction> {
         instructions.push(instruction);
     }
 
-    instructions
+    Some(instructions)
 }
 
 #[derive(Debug)]

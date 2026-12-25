@@ -244,6 +244,25 @@ to_numbers!(i16);
 to_numbers!(isize);
 to_numbers!(usize);
 
+pub trait ToNumber<T> {
+    fn number(&self) -> Option<T>;
+}
+
+macro_rules! to_number {
+    ($type:ident) => {
+        impl ToNumber<$type> for &str {
+            fn number(&self) -> Option<$type> {
+                let mut bytes = self.bytes();
+                bytes.next_number()
+            }
+        }
+    };
+}
+
+to_number!(i16);
+to_number!(isize);
+to_number!(usize);
+
 pub trait NextNumbers<T>: Iterator {
     fn next_numbers(&mut self) -> Vec<T>;
 }
